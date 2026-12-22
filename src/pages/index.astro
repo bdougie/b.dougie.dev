@@ -4,6 +4,17 @@ import Layout from '../layouts/Layout.astro';
 
 <Layout>
   <main>
+    <div role="status">
+      <a href="https://bdougie.live/#live" class="live-alert" id="live-alert" hidden>
+        <span class="live-dot" aria-hidden="true"></span>
+        I'm live now. Come hang out
+        <span class="live-preview">
+          <span class="live-card">
+            <span id="live-title">Live with bdougie</span>
+          </span>
+        </span>
+      </a>
+    </div>
     <div class="container">
       <div class="avatar-wrapper">
         <div class="avatar-placeholder"></div>
@@ -217,6 +228,10 @@ import Layout from '../layouts/Layout.astro';
       <span class="separator">•</span>
       <a href="https://briandouglas.me" target="_blank" rel="noopener noreferrer">blog</a>
       <span class="separator">•</span>
+      <a href="https://bdougie.live" class="live-link" target="_blank" rel="noopener noreferrer"
+        >live<span class="tooltip" id="live-tooltip">Streams and replays</span></a
+      >
+      <span class="separator">•</span>
       <a href="https://dinnerpeople.app/" target="_blank" rel="noopener noreferrer">dinner</a>
       <span class="separator mobile-only">•</span>
       <button class="qr-code-trigger mobile-only" aria-label="Show QR Code">qr code</button>
@@ -242,6 +257,106 @@ import Layout from '../layouts/Layout.astro';
     color: white;
     padding: 2rem;
     position: relative;
+  }
+
+  .live-alert {
+    position: absolute;
+    z-index: 50;
+    top: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    background: white;
+    color: hsl(240 10% 3.9%);
+    font-size: 0.875rem;
+    font-weight: 600;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .live-alert[hidden] {
+    display: none;
+  }
+
+  /* Padding bridges the gap so the card stays open while the pointer moves to it */
+  .live-preview {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%) translateY(-5px);
+    padding-top: 0.5rem;
+    opacity: 0;
+    visibility: hidden;
+    transition: all 0.1s ease-in-out;
+    z-index: 50;
+  }
+
+  .live-card {
+    display: block;
+    width: max-content;
+    max-width: 16rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: white;
+    box-shadow: 0px 10px 38px -10px rgba(22, 23, 24, 0.35);
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25rem;
+  }
+
+  .live-alert:focus-visible .live-preview {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%);
+  }
+
+  .live-link {
+    position: relative;
+  }
+
+  .live-link:focus-visible .tooltip {
+    opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) scale(1);
+  }
+
+  /* Touch screens skip the preview so one tap opens the stream */
+  @media (hover: hover) {
+    .live-alert:hover .live-preview {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%);
+    }
+
+    .live-link:hover .tooltip {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) scale(1);
+    }
+  }
+
+  .live-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: #ff4500;
+    animation: livePulse 1.5s ease-in-out infinite;
+  }
+
+  @keyframes livePulse {
+    50% {
+      opacity: 0.3;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .live-dot {
+      animation: none;
+    }
   }
 
   .container {
@@ -582,6 +697,27 @@ import Layout from '../layouts/Layout.astro';
 
 <script>
   (() => {
+    // Show the alert while bdougie.live is on air
+    const liveAlert = document.getElementById('live-alert');
+    const checkLive = async () => {
+      if (!liveAlert || document.hidden) return;
+      try {
+        const response = await fetch('/api/live');
+        if (!response.ok) return;
+        const { live, title } = await response.json();
+        liveAlert.hidden = !live;
+        document.getElementById('live-title').textContent = title || 'Live with bdougie';
+        document.getElementById('live-tooltip').textContent = live
+          ? 'Live now'
+          : 'Offline. Catch the replays';
+      } catch {
+        // Keep the current state if the check fails
+      }
+    };
+    checkLive();
+    setInterval(checkLive, 60000);
+    document.addEventListener('visibilitychange', checkLive);
+
     // Progressive image loading
     const avatarWrapper = document.querySelector('.avatar-wrapper');
     const avatarImg = document.querySelector('.avatar');
